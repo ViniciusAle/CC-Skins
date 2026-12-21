@@ -39,7 +39,8 @@ Fluxo do jogador (sem slot nativo; decisão técnica, ver verificação): segura
 
 ## 5. Opções de regra (decisão do dono)
 
-- **A, consumível (recomendada)**: ao aplicar, o token é gasto e a skin fica no Pokémon. Remover a skin não devolve o token (ou devolve, conforme decisão (d)). Anti-dupe simples: o `uid` do token é "queimado" no banco.
+- **DECIDIDO pelo dono em 2026-12-21: opção B (equipável/retornável).** A seguir, A fica só como referência.
+- **A, consumível**: ao aplicar, o token é gasto e a skin fica no Pokémon. Remover a skin não devolve o token (ou devolve, conforme decisão (d)). Anti-dupe simples: o `uid` do token é "queimado" no banco.
 - **B, equipável/retornável**: o token fica preso ao Pokémon (guardado serializado no banco) e volta ao inventário na remoção. Exige estados `APPLIED/RETURNED` e transação atômica na devolução; mais risco e mais código. Pokémon com token preso passando por GTS/troca complica a posse.
 
 O restante da spec vale para as duas; as diferenças estão marcadas no plano.
