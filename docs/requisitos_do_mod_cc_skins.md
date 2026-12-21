@@ -57,10 +57,10 @@ Por favor, preencha ou informe abaixo **quais skins existem na coleção "Servin
 
 | # | Pokémon / Herói | Nome da Skin | ID do Aspect/Modelo no MOBA | ID do Token (`cc_skin_id`) | CustomModelData | Status Pixel Art (16x16) |
 |---|---|---|---|---|---|---|
-| 1 | Gárgula *(espécie Cobblemon a confirmar)* | Gárgula Amor | `gargula_amor.png` (wiki Craftmoba) | `sca_01` | `2001` | [ ] Pendente |
-| 2 | Mandíbula *(espécie a confirmar)* | Mandíbula Amor | `mandibula_amor.png` | `sca_02` | `2002` | [ ] Pendente |
-| 3 | Sakura *(espécie a confirmar)* | Sakura Amor | `sakura_amor.png` | `sca_03` | `2003` | [ ] Pendente |
-| 4 | Tox *(espécie a confirmar)* | Tox Amor | `tox_amor.png` | `sca_04` | `2004` | [ ] Pendente |
+| 1 | Gligar, Gliscor (herói Gárgula) | Gárgula Amor | aspect `servindocomamor` (`gargula_amor`) | `sca_01` | `2001` | [ ] Pendente |
+| 2 | Mawile (herói Mandíbula) | Mandíbula Amor | aspect `servindocomamor` (`mandibula_amor`) | `sca_02` | `2002` | [ ] Pendente |
+| 3 | Cherubi, Cherrim solar (herói Sakura) | Sakura Amor | aspect `servindocomamor` (`sakura_amor`) | `sca_03` | `2003` | [ ] Pendente |
+| 4 | Sneasel Hisui, Sneasler (herói Tox); também Sneasel e Weavile | Tox Amor | aspect `servindocomamor` (`tox_amor`) | `sca_04` | `2004` | [ ] Pendente |
 
 > **Pergunta-chave para o time do MOBA:** Quantas skins no total pertencem à linha *"Servindo com Amor"* e quais são os respectivos Pokémon/modelos `.geo.json` e texturas `.png` já prontos para reaproveitarmos?
 
@@ -76,4 +76,4 @@ Por favor, preencha ou informe abaixo **quais skins existem na coleção "Servin
 * **CC GTS:**
   * Permitir que o jogador venda tokens no mercado de **Itens** (exibindo corretamente o nome e lore customizados) e que Pokémon com skin exibam a tag da skin no tooltip do **GTS Pokémon**.
 
-> **Levantamento (2026-12-21):** em `%APPDATA%\PrismLauncher\instances\Craftmoba\minecraft\cobblecrashers_wiki\skins\` há exatamente 4 arquivos `*_amor.png` (gargula, mandibula, sakura, tox); as demais são `_shiny`, `_cosmica`, `faisca_*`. Os heróis são do CrashersMOBA; a espécie Cobblemon de cada um não está nos configs do cliente e precisa ser confirmada pelo dono.
+> **Levantamento (2026-12-21):** em `%APPDATA%\PrismLauncher\instances\Craftmoba\minecraft\cobblecrashers_wiki\skins\` há exatamente 4 arquivos `*_amor.png` (gargula, mandibula, sakura, tox); as demais são `_shiny`, `_cosmica`, `faisca_*`. Os heróis são do CrashersMOBA; a espécie e o aspect saíram do repositório `GitHub\pokelol` (`docs/skins/README.md` e `economy/Skins.java`). As 4 compartilham o mesmo aspect `servindocomamor`; Raridades no MOBA: Sakura e Gárgula RARE, Tox e Mandíbula EPIC.

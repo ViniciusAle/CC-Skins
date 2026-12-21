@@ -37,6 +37,8 @@ Cliente: precisa do **resource pack** com (a) os modelos de item dos tokens e (b
 
 Fluxo do jogador (sem slot nativo; decisão técnica, ver verificação): segurar o token e clicar com o botão direito no próprio Pokémon fora da bola; alternativa por comando `/skin aplicar <slot da party>` com o token na mão. Menu (ccclient) é evolução futura. `COSMETIC_ITEM_PRE` é cancelado para stacks `cc_skin`, para o slot nativo nunca consumir o token.
 
+**Achado importante (repo `pokelol`, mod `craftmoba`):** as skins da coleção já existem como aspect do Cobblemon, **`servindocomamor`**, com modelo/textura/resolver dentro do próprio mod craftmoba (não em resource pack separado); no MOBA a skin é aplicada por `aspect=servindocomamor` nas propriedades do Pokémon. Logo o `ccskins` deve forçar o aspect **existente** (`forcedAspects += "servindocomamor"`), não `ccskin_<id>`. O campo `aspect` do catálogo guarda isso; várias skins podem compartilhar o aspect (as 4 da coleção compartilham). O cliente precisa do mod/pack que traz o resolver (craftmoba ou o pack equivalente). Espécies: Sakura = Cherubi/Cherrim solar; Tox = Sneasel Hisui/Sneasler (+ Sneasel, Weavile); Gárgula = Gligar/Gliscor; Mandíbula = Mawile. Pendente: confirmar se aspect igual para espécies diferentes basta (o resolver decide por espécie) e como remover só a skin sem tocar outros aspects.
+
 ## 5. Opções de regra (decisão do dono)
 
 - **DECIDIDO pelo dono em 2026-12-21: opção B (equipável/retornável).** A seguir, A fica só como referência.
