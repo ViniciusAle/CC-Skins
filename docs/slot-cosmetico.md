@@ -32,3 +32,27 @@ Cada PNG tem 256x256 com uma grade de 8x8 células de 32x32 (64 desenhos parecid
 1. Regra `cosmetic_items` num namespace próprio é carregada? A opção aparece na roda ao segurar o token?
 2. `COSMETIC_ITEM_PRE` dá para ler o `cc_skin` do `receiving`?
 3. Skin visível e persistente ao sair/entrar, no PC e no GTS; sobrevive à evolução?
+
+## Spike implementado (branch `spike-slot-cosmetico`, 2026-12-21)
+
+Compila e passa nos 82 testes (7 novos do `ValidadorSlot`). **Nada rodou em jogo.** O comando `/skin` continua funcionando; o slot nativo convive com ele.
+
+- `src/main/resources/data/ccskins/cosmetic_items/*.json`: uma regra por skin (item `amethyst_shard`, aspect `servindocomamor`, linha evolutiva inteira).
+- `real/SlotCosmetico.kt`: hook em `COSMETIC_ITEM_PRE` (cancela se o item for da base mas nao for token valido para a especie; tirar o item e sempre permitido) e `COSMETIC_ITEM_POST` (so log do uid que entrou/saiu).
+- `servico/ValidadorSlot.kt` (puro, testado): token integro, no catalogo, com uid e da especie certa.
+- **Ainda nao faz:** consultar o banco (o evento e sincrono: token falsificado com `cc_skin` valido e uid inventado passa), atualizar o status no banco, auditar, gravar `persistentData.cc_skin` para a tag do GTS.
+
+### Resource pack animado
+
+`tools/gerar_pack.py` (precisa do Pillow) le `resourcepack/fonte/grade_N.png` (8x8 de 32x32) e gera `resourcepack/ccskins-pack`: tira 32x2048 por skin, `.png.mcmeta` com `frametime` 2, modelos e o override de `amethyst_shard` por `custom_model_data`. A correspondencia grade -> skin e **palpite pelas cores** (tabela `SKINS` no script).
+O zip `ccskins-pack.zip` foi copiado para a pasta `resourcepacks` da instancia Craftmoba.
+
+### Roteiro do teste em jogo
+
+1. Servidor com o jar e o Cobblemon; cliente com o pack ativo. `/ccskins dar <voce> sca_01`: o token anima? (se nao, o `custom_model_data` do pack nao casou).
+2. Segurar o token e shift + botao direito num Gligar: a roda mostra a opcao de slot cosmetico? Aplicar: a skin aparece?
+3. Mesmo token num Pikachu e num Mawile: a roda nem oferece, ou o hook recusa com mensagem?
+4. Evoluir o Gligar para Gliscor: a skin continua e o token continua no slot?
+5. Sair e entrar, mandar para o PC e anunciar no GTS: o item e a skin permanecem?
+6. Tirar o item do slot: o token volta ao inventario igual (mesmo uid)?
+7. Log do servidor: linhas `ccskins: slot cosmetico ...` com os uids.

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/amethyst_shard"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 2001
+      },
+      "model": "ccskins:item/sca_01"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2002
+      },
+      "model": "ccskins:item/sca_02"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2003
+      },
+      "model": "ccskins:item/sca_03"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2004
+      },
+      "model": "ccskins:item/sca_04"
+    }
+  ]
+}
