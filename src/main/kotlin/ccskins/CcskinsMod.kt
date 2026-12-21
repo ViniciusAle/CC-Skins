@@ -1,6 +1,12 @@
 package ccskins
 
+import ccskins.command.ApoioAdmin
+import ccskins.command.ComandoAdmin
 import ccskins.command.ComandoSkin
+import ccskins.command.Permissoes
+import ccskins.servico.PortasSkins
+import ccskins.servico.ServicoAdmin
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent
 import ccskins.config.CatalogoPadrao
 import ccskins.config.ConfigSkins
 import ccskins.config.LeitorConfig
@@ -37,12 +43,14 @@ class CcskinsMod {
     @Volatile private var catalogo: List<Skin> = emptyList()
     @Volatile private var ligado = false
     @Volatile private var servico: ServicoSkin? = null
+    @Volatile private var apoioAdmin: ApoioAdmin? = null
 
     init {
         // O Core abre o banco no AboutToStart; usamos o Starting, como o GTS.
-        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoSkin { servico }.registrar(it.dispatcher) }
+        NeoForge.EVENT_BUS.addListener<PermissionGatherEvent.Nodes> { it.addNodes(Permissoes.TODOS) }
+        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoSkin { servico }.registrar(it.dispatcher); ComandoAdmin { apoioAdmin }.registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
-        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { ligado = false; servico = null }
+        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { ligado = false; servico = null; apoioAdmin = null }
         // Queda no meio de uma aplicacao: o banco e a verdade, entao poe de volta o aspect que faltou.
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { ev ->
             val p = ev.entity as? ServerPlayer ?: return@addListener
@@ -85,8 +93,16 @@ class CcskinsMod {
         val repo = RepositorioMySql()
         val serverId = CrashersCoreApi.serverId()
         repo.criarEsquema().thenAccept {
-            servico = ServicoSkin(repo, PortasReais(server) { config }, { catalogo }, { config }, serverId, { CrashersCoreApi.bancoDisponivel() },
+            val portasReais = PortasReais(server) { config }
+            servico = ServicoSkin(repo, portasReais, { catalogo }, { config }, serverId, { CrashersCoreApi.bancoDisponivel() },
                 { server.execute(it) }, { LOGGER.warn(it) })
+            val admin = ServicoAdmin(repo, { catalogo }, serverId) { CrashersCoreApi.bancoDisponivel() }
+            apoioAdmin = object : ApoioAdmin {
+                override val servico = admin
+                override val portas: PortasSkins = portasReais
+                override fun catalogo() = catalogo
+                override fun recarregarConfig(): List<String> { carregarConfig(); return listOf("Config recarregada: ${catalogo.size} skin(s), regra ${config.regra}, item base ${config.itemBase}.") }
+            }
             ligado = true
             LOGGER.info("ccskins: ligado (instancia {}); regra {}, item base {}, {} skin(s) no catalogo.", serverId, config.regra, config.itemBase, catalogo.size)
         }.exceptionally { LOGGER.error("CCSkins desligado: nao foi possivel preparar o banco: {}", it.message); null }

@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer
 class ComandoSkin(private val servico: () -> ServicoSkin?) {
     fun registrar(d: CommandDispatcher<CommandSourceStack>) {
         d.register(
-            Commands.literal("skin")
+            Commands.literal("skin").requires { Permissoes.pode(it, Permissoes.USAR) }
                 .then(Commands.literal("aplicar").then(Commands.argument("slot", IntegerArgumentType.integer(1, 6)).executes { aplicar(it.source.playerOrException, IntegerArgumentType.getInteger(it, "slot")) }))
                 .then(
                     Commands.literal("remover").then(
