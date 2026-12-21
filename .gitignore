@@ -1,0 +1,16 @@
+build/
+.gradle/
+.kotlin/
+run/
+libs/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+/run-server/
+logs/
+eula.txt
+
+# graphify: só o grafo e o relatório vão para o git
+/graphify-out/*
+!/graphify-out/graph.json
+!/graphify-out/GRAPH_REPORT.md
