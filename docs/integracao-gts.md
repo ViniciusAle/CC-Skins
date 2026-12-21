@@ -35,3 +35,10 @@ Alternativa sem protocolo: traduzir o aspect no ccgts e reusar um campo existent
 - Decisão do dono: fazer a mudança de protocolo (ccclient 0.22 + ccgts 0.2)?
 - CCSkins: gravar `persistentData.cc_skin`; limpar do inventário, no login, tokens com `uid` `APPLIED`.
 - Eco: venda direta de token e taxa de remoção (a taxa hoje é 0 por decisão); só quando o Eco for integrado.
+
+## Implementado (aprovado pelo dono em 2026-12-21)
+
+- `CC Client` branch `gts-skin-tag` (495ee97, worktree `CC Client-skin`): `GtsLinha.skin`, codec, tooltip "Skin: ...", versao 0.22.0; 219 testes OK; publicado no mavenLocal.
+- `CC GTS` branch `skin-tag` (67512f6, worktree `CC GTS-skin`): `SkinTag` + `enriquecer` le `persistentData.cc_skin.nome`; versao 0.2.0, exige ccclient [0.22,1); 103 testes OK.
+- `CC Skins` branch `parte-7-integracao` (044f483): grava/apaga `cc_skin {id, uid, nome}`; 72 testes OK.
+- Nada em `main`, nada enviado ao remoto. Falta teste em jogo (cliente e servidor precisam ccclient 0.22 e ccgts 0.2).
