@@ -1,0 +1,34 @@
+# Aplicar pelo slot cosmético nativo (shift + botão direito)
+
+Estado em 2026-12-21. Análise estática do jar Cobblemon 1.8.4 (javap e arquivos de dados); nada rodado em jogo. Pedido do dono: (1) aplicar com shift+direito segurando o token, sem comando; (2) um token para toda a linha evolutiva, sem perder a skin ao evoluir; (3) sprites do token enviados em 4 PNGs.
+
+## 1. O fluxo nativo existe e já faz o que o dono descreve
+
+- Segurar um item e dar shift+direito no Pokémon abre a roda de interação do Cobblemon; com item aceito, aparece a opção de **slot cosmético** (`PokemonEntity.offerCosmeticItem`, `Pokemon.swapCosmeticItem`, `Pokemon.cosmeticItem`).
+- O item **fica guardado no Pokémon** (`cosmeticItem: ItemStack`, com os componentes) e a ação de tirar devolve o item. Isso é a opção B (token retornável, de graça) quase de fábrica, e o `custom_data.cc_skin.uid` viaja junto.
+- Quem decide o que o slot aceita são arquivos de dados `data/<namespace>/cosmetic_items/*.json`:
+  `{"cosmeticItems":[{"aspects":["servindocomamor"],"consumedItem":"minecraft:amethyst_shard"}],"pokemon":["gligar","gliscor"]}`
+  O campo `aspects` aceita texto livre, então pode ser o aspect `servindocomamor` que os resolvers do craftmoba já usam. Os mods do Cobblemon sincronizam essas regras com o cliente sozinhos (`CosmeticItemAssignmentSyncPacket`), então o mod continua só de servidor.
+- O aspect é **calculado dinamicamente** a partir do item no slot e da espécie atual (`COSMETIC_SLOT_ASPECT` chama `findValidCosmeticForPokemonAndItem`). Não há `forcedAspects` a manter.
+
+## 2. Evolução
+
+Se a lista `pokemon` da regra tem a linha inteira, o aspect continua certo depois de evoluir e **o item nunca sai do slot**. Se uma espécie não está na lista, o item continua no Pokémon, só a skin some até voltar a uma espécie coberta. Nunca se perde o token. Preferência: gerar a lista pela cadeia de evolução do próprio Cobblemon (espécie + pré-evoluções + evoluções), em vez de lista escrita à mão.
+
+## 3. O que muda no mod
+
+- **Sai:** o comando `/skin`, a gravação de `forcedAspects`, a reserva no banco antes de mexer no mundo (o item agora é o estado) e a limpeza de fantasmas.
+- **Entra:** um hook em `COSMETIC_ITEM_PRE` (evento cancelável, traz `pokemon`, `receiving` e `returning`) para validar o token (cc_skin completo, `uid` registrado e válido, espécie da linha) e cancelar o que não for nosso; e `COSMETIC_ITEM_POST` para auditar aplicado/removido e atualizar o banco (agora só log e antifraude, não mais a verdade).
+- **Problema a tratar:** o Cobblemon só casa o **tipo do item** (não os componentes). Hoje as 4 skins usam `amethyst_shard` e têm espécies que não se cruzam, então cada espécie cai na regra certa. Mas um token da Sakura posto num Mawile seria aceito pela regra nativa; o hook em `COSMETIC_ITEM_PRE` precisa recusar. Quando duas coleções dividirem espécie, será preciso um item base diferente por coleção.
+- **Regra de um slot só:** o Pokémon tem 1 slot cosmético, então 1 skin por vez (hoje a spec deixa 1 por coleção). Os cosméticos nativos do Cobblemon (óculos, etc.) usam o mesmo slot.
+- **Regras (datapack):** o arquivo de regra precisa existir no jar/servidor. Se o catálogo `skins.json` continuar editável, as regras têm de ser geradas dele (ao iniciar) em vez de ficarem fixas no jar. Não verificado se uma regra de outro namespace (`ccskins`) é lida pelo Cobblemon.
+
+## 4. As 4 imagens
+
+Cada PNG tem 256x256 com uma grade de 8x8 células de 32x32 (64 desenhos parecidos: parecem variações sorteadas, não quadros de animação). Cores: rosa-cereja (Sakura), verde (Gárgula), roxo com chapéu (Mandíbula), branco/rosa (Tox), mas a correspondência é só pelo visual. Preciso saber **qual célula** (linha, coluna) usar de cada, ou se é para o resource pack do dono cortar. A textura do item é do resource pack (CMD 2001–2004), fora deste repo.
+
+## Spike antes de reescrever
+
+1. Regra `cosmetic_items` num namespace próprio é carregada? A opção aparece na roda ao segurar o token?
+2. `COSMETIC_ITEM_PRE` dá para ler o `cc_skin` do `receiving`?
+3. Skin visível e persistente ao sair/entrar, no PC e no GTS; sobrevive à evolução?
