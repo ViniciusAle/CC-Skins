@@ -1,11 +1,20 @@
 package ccskins
 
+import ccskins.command.ComandoSkin
 import ccskins.config.CatalogoPadrao
 import ccskins.config.ConfigSkins
 import ccskins.config.LeitorConfig
 import ccskins.config.Resultado
 import ccskins.config.Skin
+import ccskins.real.PortasReais
+import ccskins.repo.RepositorioMySql
+import ccskins.servico.ServicoSkin
 import com.cobblecrashers.core.api.CrashersCoreApi
+import com.cobblemon.mod.common.Cobblemon
+import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerPlayer
+import net.neoforged.neoforge.event.RegisterCommandsEvent
+import net.neoforged.neoforge.event.entity.player.PlayerEvent
 import net.neoforged.fml.ModList
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.loading.FMLPaths
@@ -27,11 +36,19 @@ class CcskinsMod {
     @Volatile private var config: ConfigSkins = ConfigSkins()
     @Volatile private var catalogo: List<Skin> = emptyList()
     @Volatile private var ligado = false
+    @Volatile private var servico: ServicoSkin? = null
 
     init {
         // O Core abre o banco no AboutToStart; usamos o Starting, como o GTS.
-        NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar() }
-        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { ligado = false }
+        NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoSkin { servico }.registrar(it.dispatcher) }
+        NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
+        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { ligado = false; servico = null }
+        // Queda no meio de uma aplicacao: o banco e a verdade, entao poe de volta o aspect que faltou.
+        NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { ev ->
+            val p = ev.entity as? ServerPlayer ?: return@addListener
+            val s = servico ?: return@addListener
+            Cobblemon.storage.getParty(p).forEach { s.reconciliar(p.uuid, it.uuid) }
+        }
     }
 
     private fun pasta(): Path = FMLPaths.CONFIGDIR.get().resolve("ccskins")
@@ -53,7 +70,7 @@ class CcskinsMod {
         }
     }
 
-    private fun iniciar() {
+    private fun iniciar(server: MinecraftServer) {
         carregarConfig()
         // O toml marca as dependencias como SERVER; num mundo de jogador o FML nao as exige, entao conferimos antes de tocar no Core.
         val faltando = listOf("crashescore", "cobblemon").filterNot { ModList.get().isLoaded(it) }
@@ -65,8 +82,13 @@ class CcskinsMod {
             LOGGER.error("CCSkins desligado: o banco do CrashersCore esta indisponivel.")
             return
         }
-        ligado = true
-        LOGGER.info("ccskins: ligado (instancia {}); regra {}, item base {}, {} skin(s) no catalogo.",
-            CrashersCoreApi.serverId(), config.regra, config.itemBase, catalogo.size)
+        val repo = RepositorioMySql()
+        val serverId = CrashersCoreApi.serverId()
+        repo.criarEsquema().thenAccept {
+            servico = ServicoSkin(repo, PortasReais(server) { config }, { catalogo }, { config }, serverId, { CrashersCoreApi.bancoDisponivel() },
+                { server.execute(it) }, { LOGGER.warn(it) })
+            ligado = true
+            LOGGER.info("ccskins: ligado (instancia {}); regra {}, item base {}, {} skin(s) no catalogo.", serverId, config.regra, config.itemBase, catalogo.size)
+        }.exceptionally { LOGGER.error("CCSkins desligado: nao foi possivel preparar o banco: {}", it.message); null }
     }
 }

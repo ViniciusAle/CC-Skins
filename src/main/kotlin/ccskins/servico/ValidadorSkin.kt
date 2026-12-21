@@ -20,6 +20,9 @@ enum class Recusa(val mensagem: String) {
     EM_BATALHA("O Pokemon esta em batalha."),
     NO_GTS("O Pokemon esta anunciado no GTS."),
     JA_TEM_SKIN("O Pokemon ja tem uma skin dessa colecao; remova antes."),
+    SEM_SKIN("O Pokemon nao tem skin aplicada."),
+    ITEM_SUMIU("O token saiu do seu inventario; nada foi aplicado."),
+    ERRO_INTERNO("Erro ao aplicar; nada foi cobrado nem perdido. Tente de novo."),
     BANCO_INDISPONIVEL("Servico de skins indisponivel agora; tente de novo em instantes."),
 }
 
