@@ -3,6 +3,7 @@ plugins {
     id 'org.jetbrains.kotlin.jvm' version '2.3.0'
     id 'net.neoforged.moddev' version '2.0.148'
     id 'idea'
+    id 'maven-publish'
 }
 
 version = mod_version
@@ -93,6 +94,18 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
+
+// API publica (ccskins.api) para outros mods: `gradlew publishToMavenLocal` -> ccskins:ccskins:<mod_version> (compileOnly no consumidor).
+publishing {
+    publications {
+        create('maven', MavenPublication) {
+            from components.java
+            groupId = mod_group_id
+            artifactId = 'ccskins'
+            version = mod_version
+        }
+    }
+}
 
 // Deixa o console do runServer ler comandos do teclado/pipe.
 tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }

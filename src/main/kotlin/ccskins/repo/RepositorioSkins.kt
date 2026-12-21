@@ -2,6 +2,7 @@ package ccskins.repo
 
 import ccskins.model.AcaoAuditoria
 import ccskins.model.RegistroAuditoria
+import ccskins.model.RegistroToken
 import ccskins.model.SkinAplicada
 import ccskins.model.StatusToken
 import java.util.UUID
@@ -13,8 +14,11 @@ import java.util.concurrent.CompletableFuture
  * as que mexem em duas tabelas sao atomicas (tudo ou nada). Regra B: o token volta (`RETURNED`) e pode ser reaplicado.
  */
 interface RepositorioSkins {
-    /** Registra um token novo como `UNUSED`. False se o `uid` ja existe. */
-    fun emitirToken(uid: UUID, skinId: String, dono: UUID?, servidor: String, ator: UUID?): CompletableFuture<Boolean>
+    /** Registra um token novo como `UNUSED`. False se o `uid` ja existe. `especie` fica gravada para remontar o item depois. */
+    fun emitirToken(uid: UUID, skinId: String, dono: UUID?, servidor: String, ator: UUID?, especie: String? = null): CompletableFuture<Boolean>
+
+    /** A linha do token; null se o `uid` nao esta registrado. */
+    fun buscarToken(uid: UUID): CompletableFuture<RegistroToken?>
 
     /** Status do token; null se o `uid` nao esta registrado. */
     fun statusDoToken(uid: UUID): CompletableFuture<StatusToken?>

@@ -118,4 +118,12 @@ abstract class RepositorioContrato {
         assertEquals(1, repo.auditoria(null, outro, 10).get().size)
         assertEquals(1, repo.auditoria(uid, null, 1).get().size)
     }
+    @Test fun buscarToken_devolve_skin_dono_especie_e_status() {
+        val uid = UUID.randomUUID()
+        assertTrue(repo.emitirToken(uid, "sca_01", dono, srv, null, "gliscor").get())
+        val r = repo.buscarToken(uid).get()!!
+        assertEquals("sca_01", r.skinId); assertEquals(dono, r.dono); assertEquals("gliscor", r.especie); assertEquals(StatusToken.UNUSED, r.status)
+        assertNull(repo.buscarToken(UUID.randomUUID()).get())
+        assertNull(repo.buscarToken(token()).get()!!.especie)
+    }
 }

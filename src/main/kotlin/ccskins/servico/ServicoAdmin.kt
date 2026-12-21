@@ -44,7 +44,7 @@ class ServicoAdmin(
         if (!bancoDisponivel()) return erro("servico indisponivel agora (banco fora do ar); nada foi emitido")
         val uids = List(quantidade) { UUID.randomUUID() }
         // Registra todos no banco; o item so e entregue se o registro deu certo (token sem registro e invalido).
-        val feitos = uids.map { repo.emitirToken(it, skin.id, dono, servidor, ator) }
+        val feitos = uids.map { repo.emitirToken(it, skin.id, dono, servidor, ator, esp) }
         return CompletableFuture.allOf(*feitos.toTypedArray()).handle { _, e ->
             if (e != null || feitos.any { !it.get() }) ResultadoEmissao.Erro("falha ao registrar no banco; nada foi entregue") as ResultadoEmissao
             else ResultadoEmissao.Ok(skin, esp, uids)

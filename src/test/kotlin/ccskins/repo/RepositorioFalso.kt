@@ -2,6 +2,7 @@ package ccskins.repo
 
 import ccskins.model.AcaoAuditoria
 import ccskins.model.RegistroAuditoria
+import ccskins.model.RegistroToken
 import ccskins.model.SkinAplicada
 import ccskins.model.StatusToken
 import java.util.UUID
@@ -10,7 +11,7 @@ import java.util.concurrent.CompletableFuture.completedFuture
 
 /** Repositorio em memoria com a mesma semantica condicional do MySQL (cada operacao e atomica sob o lock). */
 class RepositorioFalso(private val relogio: () -> Long = { System.currentTimeMillis() }) : RepositorioSkins {
-    private class Tok(var skinId: String, var status: StatusToken, var dono: UUID?)
+    private class Tok(var skinId: String, var status: StatusToken, var dono: UUID?, val especie: String?)
 
     private val lock = Any()
     private val tokens = HashMap<UUID, Tok>()
@@ -23,12 +24,14 @@ class RepositorioFalso(private val relogio: () -> Long = { System.currentTimeMil
         log += RegistroAuditoria(relogio() * 1000 + (tick++ % 1000), srv, ator, acao, uid, pk, skin, det)
     }
 
-    override fun emitirToken(uid: UUID, skinId: String, dono: UUID?, servidor: String, ator: UUID?): CompletableFuture<Boolean> = synchronized(lock) {
+    override fun emitirToken(uid: UUID, skinId: String, dono: UUID?, servidor: String, ator: UUID?, especie: String?): CompletableFuture<Boolean> = synchronized(lock) {
         if (uid in tokens) return completedFuture(false)
-        tokens[uid] = Tok(skinId, StatusToken.UNUSED, dono)
+        tokens[uid] = Tok(skinId, StatusToken.UNUSED, dono, especie)
         reg(AcaoAuditoria.EMITIDO, servidor, ator, uid, null, skinId)
         completedFuture(true)
     }
+
+    override fun buscarToken(uid: UUID) = synchronized(lock) { completedFuture(tokens[uid]?.let { RegistroToken(it.skinId, it.dono, it.especie, it.status) }) }
 
     override fun statusDoToken(uid: UUID) = synchronized(lock) { completedFuture(tokens[uid]?.status) }
 

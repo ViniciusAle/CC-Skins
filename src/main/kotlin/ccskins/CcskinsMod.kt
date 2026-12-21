@@ -1,5 +1,7 @@
 package ccskins
 
+import ccskins.api.SkinsApi
+import ccskins.servico.ServicoApi
 import ccskins.command.ApoioAdmin
 import ccskins.command.ComandoAdmin
 import ccskins.command.ComandoSkin
@@ -50,7 +52,7 @@ class CcskinsMod {
         NeoForge.EVENT_BUS.addListener<PermissionGatherEvent.Nodes> { it.addNodes(Permissoes.TODOS) }
         NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { ComandoSkin { servico }.registrar(it.dispatcher); ComandoAdmin { apoioAdmin }.registrar(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener<ServerStartingEvent> { iniciar(it.server) }
-        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { ligado = false; servico = null; apoioAdmin = null }
+        NeoForge.EVENT_BUS.addListener<ServerStoppingEvent> { ligado = false; servico = null; apoioAdmin = null; SkinsApi.servico = null }
         // Queda no meio de uma aplicacao: o banco e a verdade, entao poe de volta o aspect que faltou.
         NeoForge.EVENT_BUS.addListener<PlayerEvent.PlayerLoggedInEvent> { ev ->
             val p = ev.entity as? ServerPlayer ?: return@addListener
@@ -104,6 +106,9 @@ class CcskinsMod {
                 override fun catalogo() = catalogo
                 override fun recarregarConfig(): List<String> { carregarConfig(); return listOf("Config recarregada: ${catalogo.size} skin(s), regra ${config.regra}, item base ${config.itemBase}.") }
             }
+            SkinsApi.noServidor = { r -> server.execute(r) }
+            SkinsApi.itemBase = { config.itemBase }
+            SkinsApi.servico = ServicoApi(repo, { catalogo }, serverId) { CrashersCoreApi.bancoDisponivel() }
             ligado = true
             LOGGER.info("ccskins: ligado (instancia {}); regra {}, item base {}, {} skin(s) no catalogo.", serverId, config.regra, config.itemBase, catalogo.size)
         }.exceptionally { LOGGER.error("CCSkins desligado: nao foi possivel preparar o banco: {}", it.message); null }

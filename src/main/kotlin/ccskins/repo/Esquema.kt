@@ -2,12 +2,16 @@ package ccskins.repo
 
 /** DDL das tabelas do CCSkins no MySQL do Core. `CREATE TABLE IF NOT EXISTS`: seguro rodar a cada subida. */
 object Esquema {
+    /** Migracao para bancos que ja tinham `ccskins_tokens` sem a coluna (o `RepositorioMySql` so roda se faltar). */
+    const val ADICIONAR_ESPECIE = "ALTER TABLE ccskins_tokens ADD COLUMN species VARCHAR(64) NULL AFTER owner_uuid"
+
     val COMANDOS: List<String> = listOf(
         """
         CREATE TABLE IF NOT EXISTS ccskins_tokens (
           uid CHAR(36) NOT NULL PRIMARY KEY,
           skin_id VARCHAR(64) NOT NULL,
           owner_uuid CHAR(36) NULL,
+          species VARCHAR(64) NULL,
           status VARCHAR(12) NOT NULL,
           server_id VARCHAR(64) NOT NULL,
           created_at DATETIME(3) NOT NULL,

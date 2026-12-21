@@ -2,6 +2,7 @@ package ccskins.repo
 
 import ccskins.model.AcaoAuditoria
 import ccskins.model.RegistroAuditoria
+import ccskins.model.RegistroToken
 import ccskins.model.SkinAplicada
 import ccskins.model.StatusToken
 import com.cobblecrashers.core.api.CrashersCoreApi
@@ -41,7 +42,14 @@ class RepositorioMySql : RepositorioSkins {
     }
 
     /** Cria as tabelas (idempotente). Chamado na subida do servidor. */
-    fun criarEsquema(): CompletableFuture<Unit> = banco { c -> c.createStatement().use { st -> Esquema.COMANDOS.forEach { st.execute(it) } } }
+    fun criarEsquema(): CompletableFuture<Unit> = banco { c ->
+        c.createStatement().use { st -> Esquema.COMANDOS.forEach { st.execute(it) } }
+        // Bancos criados antes da API publica nao tem a coluna `species`; o CREATE IF NOT EXISTS nao a adiciona.
+        val tem = c.prepareStatement("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ccskins_tokens' AND COLUMN_NAME = 'species'").use { ps ->
+            ps.executeQuery().use { rs -> rs.next() && rs.getInt(1) > 0 }
+        }
+        if (!tem) c.createStatement().use { it.execute(Esquema.ADICIONAR_ESPECIE) }
+    }
 
     private fun registrar(c: Connection, acao: AcaoAuditoria, servidor: String, ator: UUID?, uid: UUID?, pokemon: UUID?, skin: String?, detalhe: String) {
         c.atualizar(
@@ -50,14 +58,23 @@ class RepositorioMySql : RepositorioSkins {
         )
     }
 
-    override fun emitirToken(uid: UUID, skinId: String, dono: UUID?, servidor: String, ator: UUID?): CompletableFuture<Boolean> = banco { c ->
+    override fun emitirToken(uid: UUID, skinId: String, dono: UUID?, servidor: String, ator: UUID?, especie: String?): CompletableFuture<Boolean> = banco { c ->
         transacao(c) {
             val n = c.atualizar(
-                "INSERT IGNORE INTO ccskins_tokens (uid, skin_id, owner_uuid, status, server_id, created_at, updated_at) VALUES (?, ?, ?, 'UNUSED', ?, NOW(3), NOW(3))",
-                uid.toString(), skinId, dono?.toString(), servidor,
+                "INSERT IGNORE INTO ccskins_tokens (uid, skin_id, owner_uuid, species, status, server_id, created_at, updated_at) VALUES (?, ?, ?, ?, 'UNUSED', ?, NOW(3), NOW(3))",
+                uid.toString(), skinId, dono?.toString(), especie, servidor,
             )
             if (n == 1) registrar(c, AcaoAuditoria.EMITIDO, servidor, ator, uid, null, skinId, "")
             n == 1
+        }
+    }
+
+    override fun buscarToken(uid: UUID): CompletableFuture<RegistroToken?> = banco { c ->
+        c.prepareStatement("SELECT skin_id, owner_uuid, species, status FROM ccskins_tokens WHERE uid = ?").use { ps ->
+            ps.setString(1, uid.toString())
+            ps.executeQuery().use { rs ->
+                if (rs.next()) RegistroToken(rs.getString(1), rs.getString(2)?.let { UUID.fromString(it) }, rs.getString(3), StatusToken.valueOf(rs.getString(4))) else null
+            }
         }
     }
 
