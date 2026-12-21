@@ -57,7 +57,8 @@ Servidor de teste: `Documents\GitHub\CC MODS\CC Server\mods`. Instancia Prism **
 | CC Server\mods | `ccgts-0.2.0.jar` | `CC GTS-skin\build\libs` (branch `skin-tag`) | substitui `ccgts-0.1.0.jar` |
 | CC Server\mods | `ccclient-0.22.0.jar` | `CC Client-skin\build\libs` (branch `gts-skin-tag`) | substitui `ccclient-0.21.0.jar` |
 | CC TESTE\minecraft\mods | `ccclient-0.22.0.jar` | idem | substitui `ccclient-0.21.0.jar`; nenhum outro mod CC aqui |
-| CC TESTE\minecraft\resourcepacks | `ccskins-pack.zip` | zip de `CC Skins\resourcepack\ccskins-pack` (conteudo na raiz do zip) | ativar nas opcoes do jogo |
+| CC TESTE\minecraft\resourcepacks | `ccskins-pack.zip` | zip de `CC Skins\resourcepack\ccskins-pack` (conteudo na raiz do zip) | icone do token (estatico); ativar nas opcoes do jogo |
+| CC TESTE\minecraft\resourcepacks | `ccskins-pokemon.zip` | assets `servindocomamor` extraidos do `cobblecrashers-0.141.0.jar` da Craftmoba (40 arquivos) | modelo, textura, animacao, poser e resolver da skin do Pokemon; ativar tambem |
 
 O servidor ja tem `cccore-0.3.2` (o ccskins exige `[0.3.2,1)`) e o Cobblemon 1.8.4. O banco MySQL do Core precisa estar de pe, senao o `/skin` recusa com "servico indisponivel" (o slot nativo nao usa o banco). O EULA do Minecraft e do usuario: nao aceitar por ele.
 
@@ -70,3 +71,8 @@ O servidor ja tem `cccore-0.3.2` (o ccskins exige `[0.3.2,1)`) e o Cobblemon 1.8
 5. Sair e entrar, mandar para o PC e anunciar no GTS: o item e a skin permanecem? O tooltip do GTS mostra "Skin: ..."? (essa tag le `persistentData.cc_skin`, que so o `/skin` grava; pelo slot nativo ela **nao aparece** ate ligarmos o POST).
 6. Tirar o item do slot: o token volta ao inventario igual (mesmo uid)?
 7. Log do servidor (`CC Server\logs\latest.log`): linhas `ccskins: slot cosmetico ...` com os uids.
+
+### Onde ficam o modelo, a textura e a animacao da skin do Pokemon
+
+No **cliente**, em assets do Cobblemon (`assets/cobblemon/bedrock/pokemon/{models,animations,posers,resolvers}` e `textures/pokemon`), hoje dentro do mod **cobblecrashers** da Craftmoba (`cobblecrashers-0.141.0.jar`). Nao estao no `ccclient` nem no `ccskins` (servidor). O servidor so diz ao cliente o aspect `servindocomamor`; sem esses assets o cliente nao tem o que desenhar e o Pokemon continua normal, mesmo com a skin aplicada no servidor. O `ccskins-pokemon.zip` e so uma copia desses 40 arquivos como resource pack para a CC TESTE.
+**Cobertura:** o jar so traz a skin de Gligar, Gliscor, Mawile e Cherubi. Sneasel, Weavile, Sneasler e Cherrim solar (Tox e Sakura em Cherrim) **nao tem** o visual `servindocomamor` nesse jar (so a colecao cafe); precisam ser exportados do repo `pokelol`.
