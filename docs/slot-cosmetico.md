@@ -45,14 +45,28 @@ Compila e passa nos 82 testes (7 novos do `ValidadorSlot`). **Nada rodou em jogo
 ### Resource pack animado
 
 `tools/gerar_pack.py` (precisa do Pillow) le `resourcepack/fonte/grade_N.png` (8x8 de 32x32) e gera `resourcepack/ccskins-pack`: tira 32x2048 por skin, `.png.mcmeta` com `frametime` 2, modelos e o override de `amethyst_shard` por `custom_model_data`. A correspondencia grade -> skin e **palpite pelas cores** (tabela `SKINS` no script).
-O zip `ccskins-pack.zip` foi copiado para a pasta `resourcepacks` da instancia Craftmoba.
+O pack nao vai para a Craftmoba: o teste e no servidor de teste (CC Server) e na instancia Prism CC TESTE (ver abaixo).
+
+### Onde colocar os mods de teste
+
+Servidor de teste: `Documents\GitHub\CC MODS\CC Server\mods`. Instancia Prism **CC TESTE** (`%APPDATA%\PrismLauncher\instances\CC TESTE\minecraft`): **so o mod client** (ccclient) e o resource pack.
+
+| Onde | O que | De onde vem | Observacao |
+|---|---|---|---|
+| CC Server\mods | `ccskins-0.1.0.jar` | `CC Skins\build\libs` (branch `spike-slot-cosmetico`) | novo |
+| CC Server\mods | `ccgts-0.2.0.jar` | `CC GTS-skin\build\libs` (branch `skin-tag`) | substitui `ccgts-0.1.0.jar` |
+| CC Server\mods | `ccclient-0.22.0.jar` | `CC Client-skin\build\libs` (branch `gts-skin-tag`) | substitui `ccclient-0.21.0.jar` |
+| CC TESTE\minecraft\mods | `ccclient-0.22.0.jar` | idem | substitui `ccclient-0.21.0.jar`; nenhum outro mod CC aqui |
+| CC TESTE\minecraft\resourcepacks | `ccskins-pack.zip` | zip de `CC Skins\resourcepack\ccskins-pack` (conteudo na raiz do zip) | ativar nas opcoes do jogo |
+
+O servidor ja tem `cccore-0.3.2` (o ccskins exige `[0.3.2,1)`) e o Cobblemon 1.8.4. O banco MySQL do Core precisa estar de pe, senao o `/skin` recusa com "servico indisponivel" (o slot nativo nao usa o banco). O EULA do Minecraft e do usuario: nao aceitar por ele.
 
 ### Roteiro do teste em jogo
 
-1. Servidor com o jar e o Cobblemon; cliente com o pack ativo. `/ccskins dar <voce> sca_01`: o token anima? (se nao, o `custom_model_data` do pack nao casou).
-2. Segurar o token e shift + botao direito num Gligar: a roda mostra a opcao de slot cosmetico? Aplicar: a skin aparece?
+1. Subir o CC Server com os 3 jars acima; entrar pela instancia CC TESTE com o pack ativo. `/ccskins dar <voce> sca_01`: o token anima? (se nao, o `custom_model_data` do pack nao casou).
+2. Segurar o token e shift + botao direito num Gligar: a roda mostra a opcao de slot cosmetico? Aplicar: a skin aparece? (a skin so se ve com as texturas/resolvers das skins no cliente; sem elas o Pokemon fica normal).
 3. Mesmo token num Pikachu e num Mawile: a roda nem oferece, ou o hook recusa com mensagem?
 4. Evoluir o Gligar para Gliscor: a skin continua e o token continua no slot?
-5. Sair e entrar, mandar para o PC e anunciar no GTS: o item e a skin permanecem?
+5. Sair e entrar, mandar para o PC e anunciar no GTS: o item e a skin permanecem? O tooltip do GTS mostra "Skin: ..."? (essa tag le `persistentData.cc_skin`, que so o `/skin` grava; pelo slot nativo ela **nao aparece** ate ligarmos o POST).
 6. Tirar o item do slot: o token volta ao inventario igual (mesmo uid)?
-7. Log do servidor: linhas `ccskins: slot cosmetico ...` com os uids.
+7. Log do servidor (`CC Server\logs\latest.log`): linhas `ccskins: slot cosmetico ...` com os uids.
