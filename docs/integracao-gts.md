@@ -33,7 +33,7 @@ Alternativa sem protocolo: traduzir o aspect no ccgts e reusar um campo existent
 ## Pendências
 
 - Decisão do dono: fazer a mudança de protocolo (ccclient 0.22 + ccgts 0.2)?
-- CCSkins: gravar `persistentData.cc_skin`; limpar do inventário, no login, tokens com `uid` `APPLIED`.
+- ~~CCSkins: gravar `persistentData.cc_skin`; limpar do inventário, no login, tokens com `uid` `APPLIED`.~~ Feito (`limparFantasmas`, chamada no login; sem teste em jogo).
 - Eco: venda direta de token e taxa de remoção (a taxa hoje é 0 por decisão); só quando o Eco for integrado.
 
 ## Implementado (aprovado pelo dono em 2026-12-21)

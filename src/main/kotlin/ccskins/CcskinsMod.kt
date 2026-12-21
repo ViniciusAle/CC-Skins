@@ -56,6 +56,7 @@ class CcskinsMod {
             val p = ev.entity as? ServerPlayer ?: return@addListener
             val s = servico ?: return@addListener
             Cobblemon.storage.getParty(p).forEach { s.reconciliar(p.uuid, it.uuid) }
+            s.limparFantasmas(p.uuid)
         }
     }
 

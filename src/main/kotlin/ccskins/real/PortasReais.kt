@@ -60,6 +60,11 @@ class PortasReais(private val server: MinecraftServer, private val config: () ->
 
     override fun limparMarca(pokemon: UUID) { achar(pokemon)?.persistentData?.remove("cc_skin") }
 
+    override fun tokensNoInventario(jogador: UUID): List<UUID> {
+        val inv = jogador(jogador)?.inventory ?: return emptyList()
+        return (0 until inv.containerSize).mapNotNull { i -> inv.getItem(i).takeIf { !it.isEmpty }?.let { TokenStack.ler(it)?.uid } }
+    }
+
     override fun tirarToken(jogador: UUID, uid: UUID): Boolean {
         val p = jogador(jogador) ?: return false
         val inv = p.inventory

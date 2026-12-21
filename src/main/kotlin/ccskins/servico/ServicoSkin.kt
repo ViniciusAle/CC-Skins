@@ -5,6 +5,7 @@ import ccskins.config.Skin
 import ccskins.model.AcaoAuditoria
 import ccskins.model.DadosToken
 import ccskins.model.SkinAplicada
+import ccskins.model.StatusToken
 import ccskins.repo.RepositorioSkins
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -119,6 +120,24 @@ class ServicoSkin(
      * O banco e a verdade: se ele diz que o Pokemon tem a skin e o aspect nao esta la (queda no meio da aplicacao), poe o aspect.
      * Nunca tira aspect (ele pode vir de outra fonte). True se mudou algo.
      */
+    /**
+     * Tira do inventario o token que o banco ja deu como APPLIED: sobra de uma queda entre a reserva e a retirada do item
+     * (sem isso o stack seria vendavel no GTS e inutil para o comprador). So age com banco; devolve quantos tirou.
+     */
+    fun limparFantasmas(jogador: UUID): CompletableFuture<Int> {
+        if (!bancoDisponivel()) return completedFuture(0)
+        val uids = portas.tokensNoInventario(jogador).distinct()
+        if (uids.isEmpty()) return completedFuture(0)
+        val consultas = uids.map { uid -> repo.statusDoToken(uid).thenApply { uid to it } }
+        return CompletableFuture.allOf(*consultas.toTypedArray()).thenApplyAsync({
+            var tirados = 0
+            consultas.map { it.join() }.filter { it.second == StatusToken.APPLIED }.forEach { (uid, _) ->
+                while (portas.tirarToken(jogador, uid)) { tirados++; log("ccskins: token fantasma $uid removido do inventario de $jogador") }
+            }
+            tirados
+        }, noServidor).exceptionally { e -> log("ccskins: limpar fantasmas falhou: ${e.message}"); 0 }
+    }
+
     fun reconciliar(jogador: UUID, pokemon: UUID): CompletableFuture<Boolean> {
         if (!bancoDisponivel()) return completedFuture(false)
         return repo.skinsDoPokemon(pokemon).thenApplyAsync({ linhas ->

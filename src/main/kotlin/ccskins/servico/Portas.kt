@@ -22,6 +22,9 @@ interface PortasSkins {
     /** Apaga a marca (o Pokemon ficou sem skin). */
     fun limparMarca(pokemon: UUID)
 
+    /** Os `uid` dos tokens que estao no inventario do jogador (um por stack encontrado; vazio se offline). */
+    fun tokensNoInventario(jogador: UUID): List<UUID>
+
     /** Tira UM stack do token com esse `uid` do inventario do jogador. False se nao estava la. */
     fun tirarToken(jogador: UUID, uid: UUID): Boolean
 

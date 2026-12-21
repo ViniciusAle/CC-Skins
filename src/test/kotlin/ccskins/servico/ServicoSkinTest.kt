@@ -38,6 +38,7 @@ class ServicoSkinTest {
         override fun removerAspect(pokemon: UUID, aspect: String): Boolean = aspects.remove(aspect)
         override fun marcarSkin(pokemon: UUID, skin: Skin, uid: UUID) { marca = skin.nome }
         override fun limparMarca(pokemon: UUID) { marca = null }
+        override fun tokensNoInventario(jogador: UUID): List<UUID> = inventario.toList()
         override fun tirarToken(jogador: UUID, uid: UUID) = inventario.remove(uid)
         override fun entregarToken(jogador: UUID, skin: Skin, uid: UUID, especie: String) { entregues += uid }
         override fun salvarAgora(jogador: UUID): CompletableFuture<Boolean> { salvou++; return completedFuture(true) }
@@ -182,6 +183,31 @@ class ServicoSkinTest {
         repo.aplicar(SkinAplicada(pokemon, gemea.colecao, gemea.id, uid2, jogador, srv)).get()   // 2a skin, outra colecao, mesmo aspect
         s.remover(jogador, pokemon, gargula.colecao).get()
         assertEquals(setOf("servindocomamor"), portas.aspects)
+    }
+
+    @Test fun limpar_fantasmas_tira_do_inventario_o_token_que_o_banco_ja_deu_como_aplicado() {
+        val repo = RepositorioFalso(); val s = servico(repo); val (uid, _) = novoToken(repo)
+        repo.aplicar(SkinAplicada(pokemon, gargula.colecao, gargula.id, uid, jogador, srv)).get()   // queda: aplicou no banco, item ficou
+        assertEquals(1, s.limparFantasmas(jogador).get())
+        assertTrue(portas.inventario.isEmpty())
+    }
+
+    @Test fun limpar_fantasmas_deixa_token_valido_e_token_desconhecido() {
+        val repo = RepositorioFalso(); val s = servico(repo)
+        val (livre, _) = novoToken(repo); val (devolvido, _) = novoToken(repo)
+        val estranho = UUID.randomUUID(); portas.inventario += estranho
+        repo.aplicar(SkinAplicada(pokemon, gargula.colecao, gargula.id, devolvido, jogador, srv)).get()
+        repo.devolver(devolvido, pokemon, jogador, srv).get()
+        assertEquals(0, s.limparFantasmas(jogador).get())
+        assertEquals(listOf(livre, devolvido, estranho), portas.inventario)
+    }
+
+    @Test fun limpar_fantasmas_sem_banco_nao_faz_nada() {
+        val repo = RepositorioFalso(); val s = servico(repo); val (uid, _) = novoToken(repo)
+        repo.aplicar(SkinAplicada(pokemon, gargula.colecao, gargula.id, uid, jogador, srv)).get()
+        bancoOk = false
+        assertEquals(0, s.limparFantasmas(jogador).get())
+        assertEquals(listOf(uid), portas.inventario)
     }
 
     @Test fun reconciliar_poe_o_aspect_que_faltou_depois_de_uma_queda() {
