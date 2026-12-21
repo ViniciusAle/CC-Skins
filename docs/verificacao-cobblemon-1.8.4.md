@@ -15,7 +15,7 @@ Fonte: `javap` e listagem do `Cobblemon-neoforge-1.8.4+1.21.1.jar` (o de `CC GTS
 
 ## Suposições que ficaram SEM verificar
 
-- Que `forcedAspects` e `persistentData` entram no `ROOT_CODEC`/`saveToNBT` (ou seja, sobrevivem a salvar/carregar, à PC e ao GTS). Não achei as chaves por `javap`; da memória do código-fonte, `forcedAspects` é salvo, mas **precisa de teste**: aplicar aspect, `saveToNBT` -> `loadFromNBT`, comparar. É o primeiro teste da Parte 2 do plano.
+- ~~Que `forcedAspects` e `persistentData` entram no codec~~: **resolvido por análise estática na Parte 2** (ver seção abaixo). Falta só o teste de ida e volta em jogo.
 - **Resource pack no cliente**: o servidor só manda a string do aspect. Quem escolhe modelo/textura é o cliente, pelos resolvers/variações do Cobblemon (`assets/cobblemon/bedrock/pokemon/resolvers/...`), então **a skin só aparece para quem tem o resource pack com o aspect mapeado**; sem o pack o Pokémon aparece com o visual padrão (sem erro, em princípio). Não verifiquei o formato exato do resolver de 1.8.4 nem se aspect desconhecido é ignorado sem log de erro.
 - O nome de evento/classe exato para o clique do jogador no Pokémon (`PokemonEntity.mobInteract`/evento do NeoForge `PlayerInteractEvent.EntityInteract`) e como a roda de interação do Cobblemon se comporta com item na mão: não verificado.
 - Se `updateAspects()` com aspect forçado de espécie incompatível troca de forma (`form`) sem querer: só vale para aspects que casam com `forms` do species; nossos aspects têm prefixo próprio (`ccskin_`), então em tese não casam. A confirmar em jogo.
@@ -24,3 +24,19 @@ Fonte: `javap` e listagem do `Cobblemon-neoforge-1.8.4+1.21.1.jar` (o de `CC GTS
 ## Conclusão para o desenho
 
 Não precisamos do slot nativo (que casa só por tipo de item). O fluxo é do próprio mod: clique/comando com o token, validação no servidor, `forcedAspects += "ccskin_<id>"`. O slot nativo e `COSMETIC_ITEM_PRE` só importam para impedir que o token seja engolido por ele (base `amethyst_shard`; opcionalmente cancelar `COSMETIC_ITEM_PRE` quando o stack tiver `cc_skin`).
+
+## Parte 2 (spike), 2026-12-21: persistência e resolvers
+
+Análise estática (`javap` e constantes das classes do jar extraído); **não rodei o jogo**.
+
+**Confirmado:**
+- O codec do `Pokemon` é montado em partes (`PokemonP1..P4`, e `ClientPokemonP1..P4` para o cliente). `PokemonP2` tem `persistentData` (chave `DataKeys.POKEMON_PERSISTENT_DATA = "PersistentData"`) e `PokemonP3` tem `forcedAspects` (`"ForcedAspects"`) e `cosmeticItem` (`"CosmeticItem"`). `Pokemon.class` referencia `PokemonP3`. Ao carregar, `PokemonP3` chama `Pokemon.setForcedAspects(...)` (que roda `updateAspects()`). Logo `saveToNBT`/`loadFromNBT`, party, PC e o `SerialPokemon` do GTS **carregam** `forcedAspects` e `persistentData`.
+- `ClientPokemonP3` também leva `forcedAspects`/`cosmeticItem`: o cliente recebe o estado junto do Pokémon.
+- Os resolvers do craftmoba (repo `pokelol`) escolhem a variação por **conjunto de aspects que o Pokémon tem**: ex. Sneasel `[male, servindocomamor]` / `[female, servindocomamor]`, Cherubi `[servindocomamor]`, Cherrim `[sunshine-form, servindocomamor]`, com variante `shiny`. Ou seja, `forcedAspects += servindocomamor` **soma** ao que o Cobblemon já calcula (gênero, shiny, forma); não substitui nada. Sem o resolver no cliente, nenhuma variação casa e o Pokémon usa o visual padrão (mesmo mecanismo de qualquer aspect sem variação; não observado em jogo).
+
+**Consequências para a spec:**
+1. A suposição crítica da Parte 2 se confirma por leitura de código: **não** precisa do plano B (`persistentData` + reaplicar no login). Mantém-se `persistentData.cc_skin` só como marca de auditoria/tooltip.
+2. Cherrim: a skin só aparece na forma `sunshine-form`. Na forma overcast o aspect fica aplicado mas sem visual. A validação deve avisar ou recusar (decisão futura).
+3. Remover a skin = tirar só `servindocomamor` de `forcedAspects` (conjunto próprio do mod, não mexe em aspects naturais, que vêm dos `AspectProvider`s).
+
+**Ainda sem verificar (exige o jogo):** ida e volta real `saveToNBT` -> `loadFromNBT`; o cliente sem o craftmoba/pack ver o Pokémon normal sem erro no log; o evento do clique com item no Pokémon e o comportamento da roda de interação; `COSMETIC_ITEM_PRE` cancelável para stacks `cc_skin`.
