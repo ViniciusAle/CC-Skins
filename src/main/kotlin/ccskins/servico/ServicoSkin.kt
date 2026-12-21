@@ -77,6 +77,7 @@ class ServicoSkin(
             // O item ja saiu do inventario: devolve a reserva e o token.
             return desfazer(jogador, pokemon, uid).thenApply { portas.entregarToken(jogador, skin, uid, especie); recusa(Recusa.ERRO_INTERNO) }
         }
+        portas.marcarSkin(pokemon, skin, uid)
         portas.salvarAgora(jogador).exceptionally { false }
         return completedFuture(ResultadoAcao.Ok(skin))
     }
@@ -103,6 +104,9 @@ class ServicoSkin(
                 else repo.skinsDoPokemon(pokemon).thenApplyAsync({ restantes ->
                     val aspectEmUso = restantes.any { r -> catalogo().firstOrNull { it.id == r.skinId }?.aspect == skin.aspect }
                     if (!aspectEmUso) portas.removerAspect(pokemon, skin.aspect)
+                    val sobrou = restantes.lastOrNull()
+                    val skinSobrou = sobrou?.let { r -> catalogo().firstOrNull { it.id == r.skinId } }
+                    if (sobrou != null && skinSobrou != null) portas.marcarSkin(pokemon, skinSobrou, sobrou.tokenUid) else portas.limparMarca(pokemon)
                     portas.entregarToken(jogador, skin, linha.tokenUid, info.especie)
                     portas.salvarAgora(jogador).exceptionally { false }
                     ResultadoAcao.Ok(skin) as ResultadoAcao

@@ -8,6 +8,7 @@ import com.cobblecrashers.core.api.CrashersCoreApi
 import com.cobblemon.mod.common.Cobblemon
 import com.cobblemon.mod.common.battles.BattleRegistry
 import com.cobblemon.mod.common.pokemon.Pokemon
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import java.util.UUID
@@ -50,6 +51,14 @@ class PortasReais(private val server: MinecraftServer, private val config: () ->
         pk.forcedAspects = pk.forcedAspects - aspect
         return true
     }
+
+    override fun marcarSkin(pokemon: UUID, skin: Skin, uid: UUID) {
+        val pk = achar(pokemon) ?: return
+        // Convencao lida pelo ccgts (SkinTag): persistentData.cc_skin.nome = nome exibido.
+        pk.persistentData.put("cc_skin", CompoundTag().apply { putString("id", skin.id); putString("uid", uid.toString()); putString("nome", skin.nome) })
+    }
+
+    override fun limparMarca(pokemon: UUID) { achar(pokemon)?.persistentData?.remove("cc_skin") }
 
     override fun tirarToken(jogador: UUID, uid: UUID): Boolean {
         val p = jogador(jogador) ?: return false

@@ -32,9 +32,12 @@ class ServicoSkinTest {
         val entregues = mutableListOf<UUID>()
         var salvou = 0
         var aspectFalha = false
+        var marca: String? = null
         override fun info(jogador: UUID, pokemon: UUID) = info?.copy(aspectsForcados = aspects.toSet())
         override fun aplicarAspect(pokemon: UUID, aspect: String): Boolean { if (aspectFalha) return false; aspects += aspect; return true }
         override fun removerAspect(pokemon: UUID, aspect: String): Boolean = aspects.remove(aspect)
+        override fun marcarSkin(pokemon: UUID, skin: Skin, uid: UUID) { marca = skin.nome }
+        override fun limparMarca(pokemon: UUID) { marca = null }
         override fun tirarToken(jogador: UUID, uid: UUID) = inventario.remove(uid)
         override fun entregarToken(jogador: UUID, skin: Skin, uid: UUID, especie: String) { entregues += uid }
         override fun salvarAgora(jogador: UUID): CompletableFuture<Boolean> { salvou++; return completedFuture(true) }
@@ -142,6 +145,23 @@ class ServicoSkinTest {
         assertEquals(ResultadoAcao.Ok(gargula), s.remover(jogador, pokemon, null).get())
         assertEquals(StatusToken.RETURNED, repo.statusDoToken(uid).get())
         assertTrue(portas.aspects.isEmpty()); assertEquals(listOf(uid), portas.entregues); assertEquals(1, portas.salvou)
+    }
+
+    @Test fun aplicar_grava_a_marca_com_o_nome_e_remover_apaga() {
+        val repo = RepositorioFalso(); val s = servico(repo); val (_, dados) = novoToken(repo)
+        s.aplicar(jogador, pokemon, dados).get()
+        assertEquals("Gargula Amor", portas.marca)
+        s.remover(jogador, pokemon, null).get()
+        assertEquals(null, portas.marca)
+    }
+
+    @Test fun remover_uma_de_duas_skins_deixa_a_marca_da_que_sobrou() {
+        val repo = RepositorioFalso(); val s = servico(repo)
+        val (_, d1) = novoToken(repo); val (uid2, _) = novoToken(repo, gemea)
+        s.aplicar(jogador, pokemon, d1).get()
+        repo.aplicar(SkinAplicada(pokemon, gemea.colecao, gemea.id, uid2, jogador, srv)).get()
+        s.remover(jogador, pokemon, gargula.colecao).get()
+        assertEquals("Gemea", portas.marca)
     }
 
     @Test fun remover_sem_skin_recusa() {

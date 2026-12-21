@@ -16,6 +16,12 @@ interface PortasSkins {
     /** Tira o aspect dos `forcedAspects`. False se nao havia. */
     fun removerAspect(pokemon: UUID, aspect: String): Boolean
 
+    /** Marca no Pokemon a skin atual (`persistentData.cc_skin = {id, uid, nome}`); o GTS le o `nome` para o tooltip. */
+    fun marcarSkin(pokemon: UUID, skin: Skin, uid: UUID)
+
+    /** Apaga a marca (o Pokemon ficou sem skin). */
+    fun limparMarca(pokemon: UUID)
+
     /** Tira UM stack do token com esse `uid` do inventario do jogador. False se nao estava la. */
     fun tirarToken(jogador: UUID, uid: UUID): Boolean
 
