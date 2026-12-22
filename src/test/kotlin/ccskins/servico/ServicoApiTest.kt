@@ -91,4 +91,43 @@ class ServicoApiTest {
         repo.emitirToken(uid, "sca_01_gargula", dono, "crates-1", null).get()
         assertEquals("gligar", api.dadosParaStack(uid).get()!!.especie)
     }
+
+    @Test fun emitir_com_sucesso_deixa_o_cache_pronto_para_o_stack_sincrono() {
+        assertNull(api.dadosEmCache(uid))
+        ok(api.emitir(uid, "sca_01_gargula", dono, "gliscor").get())
+        assertEquals(DadosParaStack(gargula, "gliscor", uid), api.dadosEmCache(uid))
+    }
+
+    @Test fun repetir_o_emitir_tambem_enche_o_cache_e_erro_nao() {
+        ok(api.emitir(uid, "sca_01_gargula", dono, null).get())
+        val novo = ServicoApi(repo, { listOf(gargula) }, "crates-1", { banco })   // "reinicio": cache vazio
+        assertNull(novo.dadosEmCache(uid))
+        ok(novo.emitir(uid, "sca_01_gargula", dono, null).get())
+        assertEquals("gligar", novo.dadosEmCache(uid)!!.especie)
+        val outro = UUID.randomUUID()
+        novo.emitir(outro, "xx", dono, null).get()
+        assertNull(novo.dadosEmCache(outro))
+    }
+
+    @Test fun preparar_carrega_do_banco_para_o_cache_so_se_o_token_estiver_livre() {
+        ok(api.emitir(uid, "sca_01_gargula", dono, "gliscor").get())
+        val novo = ServicoApi(repo, { listOf(gargula) }, "crates-1", { banco })
+        assertTrue(novo.preparar(uid).get())
+        assertEquals("gliscor", novo.dadosEmCache(uid)!!.especie)
+        assertFalse(novo.preparar(UUID.randomUUID()).get())
+        val aplicado = UUID.randomUUID()
+        ok(api.emitir(aplicado, "sca_01_gargula", dono, null).get())
+        repo.aplicar(SkinAplicada(UUID.randomUUID(), gargula.colecao, gargula.id, aplicado, dono, "crates-1")).get()
+        assertFalse(novo.preparar(aplicado).get())
+        assertNull(novo.dadosEmCache(aplicado))
+    }
+
+    @Test fun cache_e_limitado_e_descarta_os_mais_antigos() {
+        val pequeno = ServicoApi(repo, { listOf(gargula) }, "crates-1", { banco }, limiteCache = 2)
+        val ids = List(3) { UUID.randomUUID() }
+        ids.forEach { ok(pequeno.emitir(it, "sca_01_gargula", dono, null).get()) }
+        assertNull(pequeno.dadosEmCache(ids[0]))
+        assertEquals(ids[2], pequeno.dadosEmCache(ids[2])!!.uid)
+    }
 }
+

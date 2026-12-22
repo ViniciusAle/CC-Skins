@@ -108,7 +108,7 @@ class CcskinsMod {
             }
             SkinsApi.noServidor = { r -> server.execute(r) }
             SkinsApi.itemBase = { config.itemBase }
-            SkinsApi.servico = ServicoApi(repo, { catalogo }, serverId) { CrashersCoreApi.bancoDisponivel() }
+            SkinsApi.servico = ServicoApi(repo, { catalogo }, serverId, { CrashersCoreApi.bancoDisponivel() })
             ligado = true
             LOGGER.info("ccskins: ligado (instancia {}); regra {}, item base {}, {} skin(s) no catalogo.", serverId, config.regra, config.itemBase, catalogo.size)
         }.exceptionally { LOGGER.error("CCSkins desligado: nao foi possivel preparar o banco: {}", it.message); null }
