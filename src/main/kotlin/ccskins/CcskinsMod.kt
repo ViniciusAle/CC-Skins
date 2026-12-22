@@ -97,6 +97,7 @@ class CcskinsMod {
         val serverId = CrashersCoreApi.serverId()
         repo.criarEsquema().thenAccept {
             val portasReais = PortasReais(server) { config }
+            ccskins.real.SlotCosmetico.registrar({ catalogo }, { config }) { LOGGER.info(it) }
             servico = ServicoSkin(repo, portasReais, { catalogo }, { config }, serverId, { CrashersCoreApi.bancoDisponivel() },
                 { server.execute(it) }, { LOGGER.warn(it) })
             val admin = ServicoAdmin(repo, { catalogo }, serverId) { CrashersCoreApi.bancoDisponivel() }
